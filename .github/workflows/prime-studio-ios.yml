@@ -1,0 +1,29 @@
+name: Prime Studio iOS build
+on:
+  push:
+    branches: [prime-studio-ios]
+    paths:
+      - '.github/workflows/prime-studio-ios.yml'
+      - 'PrimeStudio-iOS-v0.2.zip'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          unzip -q PrimeStudio-iOS-v0.2.zip
+          cd PrimeStudio
+          xcodebuild -project PrimeStudio.xcodeproj -scheme PrimeStudio -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/PrimeStudio.app Payload/
+          zip -qry ../PrimeStudio-v0.2-unsigned.ipa Payload
+          unzip -t ../PrimeStudio-v0.2-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrimeStudio-v0.2-IPA
+          path: PrimeStudio-v0.2-unsigned.ipa
+          if-no-files-found: error
